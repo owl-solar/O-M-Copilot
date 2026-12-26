@@ -77,7 +77,7 @@ The CLI, the web page and the MCP server are thin layers over the same functions
 | Part | What is used | Detail |
 |---|---|---|
 | Language, data models | Python 3.10+, pydantic v2 | Work orders, answers and citations are typed models; invalid data fails loudly |
-| Reading PDFs | [design-ingest](https://github.com/owl-solar/design-ingest) (own package, pinned to tag v0.7.0) | Text per page, tables, and fault-code readers for three table layouts (Sungrow, Huawei, SMA); the Copilot never opens a PDF itself |
+| Reading PDFs | [design-ingest](https://github.com/owl-solar/design-ingest) (own package, pinned to tag v0.10.2) | Text per page, tables, and fault-code readers for three table layouts (Sungrow, Huawei, SMA); the Copilot never opens a PDF itself |
 | Exact fault-code lookup | Own code, regular expressions | A number is a code only after a cue word (fault, alarm, error, event, code); ranges such as 448-479 match; a token like F0234 counts only if it equals a code in some manual's table |
 | Keyword search | BM25 (k1 = 1.5, b = 0.75), offline | Strong on part names and exact terms |
 | Semantic search | `BAAI/bge-small-en-v1.5` through fastembed, 64 MB, runs on your machine | Finds a passage when the question uses other words than the manual; downloaded once on request |
@@ -399,7 +399,7 @@ The same 25 questions (22 answerable, 3 that the manuals cannot answer) over the
 
 How to read it:
 
-- Stages 1 to 3 are the retrieval choice. Embeddings find the page when the question uses other words than the manual, but blur numbers; the exact code lookup fixes that. BM25 alone scored 0.77 / 0.76 when I first measured it (design-ingest v0.5.0) and scores 0.82 / 0.79 with v0.7.0; the other rows were measured with v0.7.0.
+- Stages 1 to 3 are the retrieval choice. Embeddings find the page when the question uses other words than the manual, but blur numbers; the exact code lookup fixes that. BM25 alone scored 0.77 / 0.76 when I first measured it (design-ingest v0.5.0) and scores 0.82 / 0.79 with v0.7.0. Stages 1 to 3 give the same numbers with v0.10.2, the version pinned now; stages 4 to 6 are paid runs made with v0.7.0 and not repeated.
 - Stage 4 is the cheapest way to get a checked answer: the model sees eight passages and every quote is compared with them in code. Stage 5 costs about 35 times more per question, starts slowly (the prompt is 226K tokens) and cites the right page less often, even though the model reads everything.
 - Stage 6 works with the same tools Claude Desktop gets. It costs about twice as much as stage 4 and takes twice as long, because it decides what to look up. Its two answers with a failed quote check (q09, q14) contain quotes that the model joined from separate fragments or changed by a word; the check caught both. One question (q21) was answered from a different page than the one I had marked, with a quote that was found.
 - "Quotes found" is checked against what the model was shown: for stages 4 and 6 the passages or tool results, for stage 5 the whole page text. A stricter check of stage 6 against the full page text gives only 7 / 22, because the fault tables are stored as records, not as running text; I do not read that as invention, but it means a quote from a record often cannot be found on the page by a plain text search.
