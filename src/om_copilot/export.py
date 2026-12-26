@@ -15,7 +15,7 @@ from .workorder import Item, WorkOrder
 
 COLUMNS = (
     "id", "status", "priority", "priority_reasons", "respond_by", "reported", "asset_id", "site", "model",
-    "rated_kw", "fault_code", "fault_name", "manual_severity", "alarms_merged", "repeat", "steps", "safety",
+    "rated_kw", "loss_eur_per_day", "fault_code", "fault_name", "manual_severity", "alarms_merged", "repeat", "steps", "safety",
     "manual_file", "manual_pages", "manual_sha256", "assignee", "approved_by", "work_done", "note",
 )
 
@@ -49,7 +49,8 @@ def to_row(wo: WorkOrder) -> dict[str, object]:
     return {
         "id": wo.id, "status": wo.status, "priority": wo.priority, "priority_reasons": "; ".join(wo.priority_reasons),
         "respond_by": wo.respond_by or "", "reported": wo.ts, "asset_id": wo.asset_id, "site": wo.site,
-        "model": wo.model, "rated_kw": wo.rated_kw or "", "fault_code": wo.fault_code, "fault_name": wo.fault_name or "",
+        "model": wo.model, "rated_kw": wo.rated_kw or "",
+        "loss_eur_per_day": "" if wo.loss_eur_per_day is None else wo.loss_eur_per_day, "fault_code": wo.fault_code, "fault_name": wo.fault_name or "",
         "manual_severity": wo.severity or "", "alarms_merged": wo.occurrences, "repeat": "yes" if wo.repeated else "no",
         "steps": _text(wo.steps), "safety": _text(wo.safety), "manual_file": "; ".join(sorted(files)),
         "manual_pages": _pages(wo), "manual_sha256": wo.manual_sha256 or "", "assignee": wo.assignee or "",

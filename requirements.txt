@@ -1,0 +1,2 @@
+# Streamlit Community Cloud installs this; locally use: pip install -e ".[ui]"
+.[ui]

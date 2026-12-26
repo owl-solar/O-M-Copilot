@@ -189,6 +189,21 @@ def cmd_synth_feedback(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_demo(args: argparse.Namespace) -> int:
+    """Demo on invented manuals in its own folder, then the page. Free, no API key needed."""
+    from . import demo
+
+    try:
+        if args.reset:
+            demo.reset(args.folder)
+        env = demo.prepare(args.folder)
+    except ValueError as e:
+        print(e)
+        return 1
+    print(f"demo data in {Path(env['OM_COPILOT_RAW_DIR']).parent} (invented manuals, synthetic log)")
+    return 0 if args.no_ui else cmd_ui(args)
+
+
 def cmd_ui(args: argparse.Namespace) -> int:
     """Open the demo page in the browser (needs: pip install -e .[ui])."""
     import subprocess
@@ -203,6 +218,7 @@ def cmd_ui(args: argparse.Namespace) -> int:
     print(f"open http://localhost:{args.port} in the browser (Ctrl+C to stop)")
     # headless: no e-mail prompt on the first start, no usage statistics
     return subprocess.call([sys.executable, "-m", "streamlit", "run", str(page), "--server.port", str(args.port),
+                            "--server.address", "localhost",  # this computer only: Approve and Ask are not for the network
                             "--server.headless", "true", "--browser.gatherUsageStats", "false"])
 
 
@@ -532,6 +548,12 @@ def main(argv: list[str] | None = None) -> int:
     u = sub.add_parser("ui", help="open the demo page in the browser (extra: ui)")
     u.add_argument("--port", type=int, default=8501)
     u.set_defaults(func=cmd_ui)
+    dm = sub.add_parser("demo", help="demo on invented manuals: no PDFs, no API key (extra: ui)")
+    dm.add_argument("--folder", default="data/demo")
+    dm.add_argument("--reset", action="store_true", help="delete the demo folder first (orders, feedback)")
+    dm.add_argument("--no-ui", action="store_true", help="only create the demo files")
+    dm.add_argument("--port", type=int, default=8501)
+    dm.set_defaults(func=cmd_demo)
     ea = sub.add_parser("eval-agent", help="scripted agent on the synthetic log with known storms and repeats (free)")
     ea.add_argument("--folder", help="folder with PDFs (default: data/raw)")
     ea.add_argument("--n", type=int, default=1000)

@@ -38,6 +38,7 @@ def _merged(local: str) -> dict[str, Any]:
         "sla_hours": {**default.get("sla_hours", {}), **mine.get("sla_hours", {})},
         "capacity": {**default.get("capacity", {}), **mine.get("capacity", {})},
         "rated_kw": {**default.get("rated_kw", {}), **mine.get("rated_kw", {})},
+        "money": {**default.get("money", {}), **mine.get("money", {})},
         "grouping": {**default.get("grouping", {}), **mine.get("grouping", {})},
         # column aliases of a log file: your names first, then the shipped ones
         "log_columns": {k: mine.get("log_columns", {}).get(k, []) + v for k, v in default.get("log_columns", {}).items()},
@@ -67,6 +68,18 @@ def rated_kw(model: str, asset_id: str) -> float | None:
     table = load()["rated_kw"]
     value = table.get(asset_id, table.get(model))
     return float(value) if value is not None else None
+
+
+def loss_eur_per_day(kw: float | None, month: int) -> float | None:
+    """Value of the energy a stopped inverter of ``kw`` does not produce on an average day of ``month``.
+
+    An estimate from two settings (yield per installed kW by month, energy price), not a measurement.
+    """
+    money = load()["money"]
+    price, yields = money.get("price_eur_per_mwh"), money.get("kwh_per_kwp_day")
+    if kw is None or price is None or not yields:
+        return None
+    return round(kw * yields[month - 1] * price / 1000, 2)
 
 
 def sla_hours(priority: str) -> float | None:

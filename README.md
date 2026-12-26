@@ -8,6 +8,13 @@
 
 Status: working CLI, demo page (Streamlit) and MCP server; evaluated on 25 questions over three manuals from three manufacturers.
 
+**Try it without any manual or API key** (after [Setup](#setup), with the `ui` extra):
+
+```bash
+om-copilot demo            # invented manuals, synthetic fault log; opens a page on http://localhost:8501
+om-copilot demo --reset    # start again: drops the demo's saved orders and feedback
+```
+
 ## What it does
 
 A plant's SCADA system produces alarms, not jobs. A technician needs to know: is this one problem or fifty alarms from one storm, how urgent is it, what does the manufacturer say to check, and who signed it off. The Copilot answers these in five steps:
@@ -22,27 +29,27 @@ You can use it from the command line, from a browser page, or from an AI agent (
 
 ## How it looks
 
-The demo page (`om-copilot ui`) runs locally on a synthetic fault log. Screenshots show a few lines of one manufacturer's fault table exactly as the tool prints them; the manual itself is copyrighted by its owner and is not in this repository.
+The demo page (`om-copilot demo`). The manufacturers **Nordvolt and Helix are invented**, as are their manuals; the fault log and the sample feedback are synthetic.
 
-**The incident list.** One thousand synthetic alarms become 818 incidents: 182 alarms were merged into storms and 166 incidents are repeats. The table is sorted by priority, then by respond-by time, and can be filtered by model and site.
+**The incident list.** 600 synthetic alarms become 492 incidents: 108 alarms were merged into storms and 98 incidents are repeats. The table is sorted by priority, then by respond-by time, and shows what a stopped inverter would cost per day. A click on a row opens its work order.
 
 ![Incident list with counters, filters and a table sorted by priority](docs/img/ui-incidents.png)
 
-**An incident with a repeat.** Priority P1 and the reason: the manual rates the fault Major (P2) and the repeat on this inverter raises it one level. "Respond by" is the reported time plus the SLA of the final priority (P1: 4 hours). Every step names its file and page.
+**An incident with a repeat.** The reasons for the priority are listed one by one. "Respond by" is the reported time plus the SLA of the final priority (P1: 4 hours). Every step names its file and page.
 
 (The picture at the top of this page.)
 
-**Approval is a person's action.** A saved draft shows its status. The Approve button stays grey until a name is typed; the tool records who approved, and an approved order is never overwritten.
-
-![Draft status, name field and a disabled Approve button](docs/img/ui-approval.png)
-
-**An incident that has not been saved yet.** Only P2 here (no repeat, one reason), and the only action is "Save as draft".
+**A new order** is not saved until someone asks for it.
 
 ![A work order that is not saved yet](docs/img/ui-not-saved.png)
 
-**Feedback from technicians.** Each step of a work order has "Helped" and "Did not work". The report shows the helped rate overall and per fault code and flags codes with at least 3 verdicts and a rate below 50% for a review of the manual page. The verdicts in this picture are **invented** (the yellow banner says so); they only show how the report looks.
+**Approval is a person's action.** The Approve button stays grey until a name is typed; the tool records who approved, and an approved order is never overwritten.
 
-![Feedback report on synthetic verdicts: 48 verdicts, 56% helped, one code to review](docs/img/ui-feedback.png)
+![Draft status, name field and a disabled Approve button](docs/img/ui-approval.png)
+
+**Feedback from technicians.** Each step has "Helped" and "Did not work". The report shows the helped rate overall and per fault code and flags codes with at least 3 verdicts and a rate below 50% for a review of the manual page. The verdicts in this picture are **invented** (the yellow banner says so).
+
+![Feedback report on synthetic verdicts, with codes flagged for review](docs/img/ui-feedback.png)
 
 ## How it is built
 
@@ -80,9 +87,10 @@ The CLI, the web page and the MCP server are thin layers over the same functions
 | Agent access | [Model Context Protocol](https://modelcontextprotocol.io), official Python SDK 2.x, stdio | Eight tools and one resource; only `propose_work_order` writes, and only a draft |
 | Bounded agent (experiment) | Claude Haiku through an in-process MCP client | At most 5 tool rounds, then the final reply is forced; spending cap in USD |
 | Demo page | Streamlit (optional extra) | Four tabs over the same functions |
+| Cost of downtime | Plain formula | Rated power x average yield of the month x energy price, all from settings: an estimate of a stopped inverter's lost energy per day, not a measurement; it does not change the priority |
 | Export and audit | CSV (with BOM) and JSON | Each order has a stable id, the manual's file and pages, and the sha256 of that exact file |
 | Test data | Own generator, seed 42 | 1000 synthetic events with planted alarm storms and chronic repeats, so checks know the right answer |
-| Quality | pytest (96 tests), ruff | Tests use invented records only |
+| Quality | pytest (99 tests), ruff | Tests use invented records only |
 
 Outside services: the Anthropic API (only when you allow it and only for questions, never for work orders) and a one-time download of the embedding model. Nothing else leaves the machine; the manuals and the fault log stay local.
 
@@ -120,7 +128,7 @@ including an agent and a "whole manuals in the prompt" baseline, are in [Compari
 
 ## Data
 
-Manufacturer manuals are copyrighted and **not** in this repository. Download them yourself and put them into `data/raw/` (git-ignored). Sources, versions and checksums are in [docs/sources.md](docs/sources.md). Only synthetic fault logs are used; there is no real plant data here.
+The demo uses two invented manuals that the code generates (`demo_manuals.py`). The evaluation uses real ones: manufacturer manuals are copyrighted and **not** in this repository. Download them yourself and put them into `data/raw/` (git-ignored). Sources, versions and checksums are in [docs/sources.md](docs/sources.md). Only synthetic fault logs are used; there is no real plant data here.
 
 ## Setup
 
@@ -137,6 +145,7 @@ External model calls are off by default (design-ingest guard); they need an expl
 ## Use
 
 ```bash
+om-copilot demo                           # demo on invented manuals (no PDFs, no API key)
 om-copilot add-manual FILE.pdf --model ABC-1000   # add your own manual (see below)
 om-copilot manuals                        # list the manuals with model label, fault codes, warnings
 om-copilot ingest                         # parse the manuals, count pages and fault codes
@@ -248,6 +257,8 @@ A SCADA export is a stream of alarms, not a list of jobs. `om-copilot incidents`
 
 **Priority explains itself.** Each work order lists how its priority came about, step by step: severity printed in the manual, then a raise by one level for a large inverter (rated power at or above `capacity.escalate_from_kw`, 1000 kW by default), then a raise for a repeat. The order also carries a "respond by" time from the SLA table (`sla_hours`: P1 4 h, P2 24 h, P3 72 h). Rated powers in `config_default.json` are example values: put your own per model or per inverter id under `rated_kw` in `data/config.local.json`.
 
+**What a day of downtime costs.** With a rated power known, the order shows about how many euros a stopped inverter loses per day: rated power x `money.kwh_per_kwp_day` of that month x `money.price_eur_per_mwh`. The shipped yields and price (80 EUR/MWh) are examples; set your own. It assumes the whole inverter stands still, which is not true for every alarm, so it informs the person and does not change the priority.
+
 **Export and audit.** `om-copilot export` writes one flat CSV row per work order (and the full JSON) for a maintenance system (CMMS). The columns are generic, not the import format of one product; map them in the target system. Every order carries a stable id, the file name and pages of the manual it comes from and the sha256 of that exact file, so a step can be traced to a document version. Status stays `draft`; assignee, approval and "work done" are empty on purpose: people fill them in, the tool never does. Use `--delimiter ";"` for Excel with a regional setting.
 
 **Feedback from the field.** The only quality numbers so far come from our own 25 questions. `om-copilot feedback ID --step N --helped` (or `--failed`) records a technician's verdict on one step of one work order; `feedback-report` turns the log into a helped rate overall and per fault code, worst first, and flags codes with at least 3 verdicts and a rate below 50% for a review of the manual page. If someone changes their mind, the last verdict for a step counts. The log is `data/feedback.jsonl` (git-ignored: it is field data). The rate measures how useful the steps were, not whether the manual is right, and says little until a code has several verdicts, so the report always shows the count. `synth-feedback` writes invented verdicts into a separate file, marked synthetic, only so that the report can be demonstrated; those numbers say nothing about any manual.
@@ -256,18 +267,20 @@ On the synthetic log (seed 42, 1000 events) this gives 818 incidents, 166 of the
 
 ## Demo page
 
-`pip install -e .[ui]`, then `om-copilot ui` and open the printed address. Four tabs over the same functions as the command line:
+`pip install -e .[ui]`, then `om-copilot demo` (invented data) or `om-copilot ui` (your manuals and log). Four tabs over the same functions as the command line:
 
-1. **Incidents**: upload a CSV or JSONL (or use the synthetic demo log), see events, incidents, repeats and alarms merged away, filter by model and site.
-2. **Work order**: pick an incident; priority with its reasons, respond-by time, safety excerpts and steps, each with file and page. Under every step: "Helped" / "Did not work". Download one order (markdown, JSON) or a CSV for a maintenance system.
+1. **Incidents**: upload a CSV or JSONL (or use the synthetic demo log), see events, incidents, repeats and alarms merged away, filter by model and site; click a row to open its order.
+2. **Work order**: priority with its reasons, respond-by time, cost of a day of downtime, safety excerpts and steps, each with file and page. Under every step: "Helped" / "Did not work". Download one order (markdown, JSON) or a CSV for a maintenance system.
 3. **Ask the manuals**: free question, answer with quotes checked against the page. The only paid action, and only after a tick in the box and a click.
 4. **Feedback**: helped rate overall and per fault code, codes to review.
 
-It runs locally and the manuals never leave the machine; only the question box sends text (the retrieved passages and the question) to the model.
+The page listens on `localhost` only, and the manuals never leave the machine; only the question box sends text (the retrieved passages and the question) to the model.
+
+`streamlit_app.py` is the entry point for a public copy (Streamlit Community Cloud): invented manuals only, questions switched off, and every visitor gets their own folder for orders and feedback.
 
 ## Draft work order (format)
 
-A work order is built from a fault-log record without an LLM. Its steps are the manual's corrective measures, each with file and page; safety items are the DANGER/WARNING passages of the same manual; priority comes from the severity printed in the manual (table in `workorder.py`). Shape of the markdown view (text paraphrased here):
+A work order is built from a fault-log record without an LLM. Its steps are the manual's corrective measures, each with file and page; safety items are the DANGER/WARNING passages of the same manual; priority comes from the severity printed in the manual (table in `config_default.json`). Shape of the markdown view (text paraphrased here):
 
 ```
 # Work order (DRAFT): INV-07, fault 1600

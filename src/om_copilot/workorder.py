@@ -86,6 +86,7 @@ class WorkOrder(BaseModel):
     priority_reasons: list[str] = []  # how the priority came about, in order
     rated_kw: float | None = None
     respond_by: str | None = None  # reported time + SLA of the priority
+    loss_eur_per_day: float | None = None  # estimate if the inverter is stopped, see config.loss_eur_per_day
     occurrences: int = 1  # raw alarms merged into this work order
     last_ts: str | None = None
     repeated: bool = False  # same code came back on this inverter (see events.group)
@@ -151,7 +152,9 @@ def build(docs: list[Document], event: dict[str, Any], retriever: Any | None = N
     if hours:
         respond_by = (datetime.fromisoformat(base["ts"]) + timedelta(hours=hours)).isoformat(timespec="minutes")
     return WorkOrder(**base, found=True, fault_name=rec.get("name"), severity=severity,
-                     priority=priority, priority_reasons=reasons, rated_kw=kw, respond_by=respond_by, occurrences=int(event.get("occurrences", 1)), last_ts=event.get("last_ts"),
+                     priority=priority, priority_reasons=reasons, rated_kw=kw, respond_by=respond_by,
+                     loss_eur_per_day=config.loss_eur_per_day(kw, datetime.fromisoformat(base["ts"]).month),
+                     occurrences=int(event.get("occurrences", 1)), last_ts=event.get("last_ts"),
                      repeated=repeated, prior_incidents=int(event.get("prior_incidents", 0)),
                      manual_sha256=getattr(doc, "sha256", None),
                      steps=steps, safety=safety,
@@ -174,6 +177,8 @@ def to_markdown(wo: WorkOrder) -> str:
         lines.append(f"- Respond by: {wo.respond_by}")
     if wo.rated_kw:
         lines.append(f"- Rated power: {wo.rated_kw:g} kW")
+    if wo.loss_eur_per_day is not None:
+        lines.append(f"- If the inverter is stopped: about EUR {wo.loss_eur_per_day:,.0f} per day (estimate from settings)")
     if wo.occurrences > 1:
         lines.append(f"- Alarms merged: {wo.occurrences} (last at {wo.last_ts})")
     if wo.repeated:
