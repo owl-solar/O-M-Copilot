@@ -8,6 +8,8 @@
 
 Status: working CLI, demo page (Streamlit) and MCP server; evaluated on 25 questions over three manuals from three manufacturers.
 
+**[Live demo](https://o-m-copilot-fjvx2hjnbykwuz7djm8v6n.streamlit.app/)**: in the browser, on invented manuals and a synthetic fault log; questions to the model are switched off there. The first load after a pause can take a while.
+
 **Try it without any manual or API key** (after [Setup](#setup), with the `ui` extra):
 
 ```bash
