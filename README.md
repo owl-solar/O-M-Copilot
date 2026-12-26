@@ -2,7 +2,7 @@
 
 **An inverter fault goes in. The matching instruction from the manufacturer's manual and a draft work order come out, and every statement carries the file and page it came from.** If the manuals do not answer, the tool says so instead of guessing.
 
-![A draft work order: priority with its reasons, respond-by time, steps with file and page, a Helped / Did not work button under each step](docs/img/ui-work-order.png)
+![Walk through the demo: incidents, a work order with sources, approval by a person, technician feedback](docs/img/demo.gif)
 
 [![CI](https://github.com/owl-solar/O-M-Copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/owl-solar/O-M-Copilot/actions/workflows/ci.yml)
 
@@ -39,7 +39,7 @@ The demo page (`om-copilot demo`). The manufacturers **Nordvolt and Helix are in
 
 **An incident with a repeat.** The reasons for the priority are listed one by one. "Respond by" is the reported time plus the SLA of the final priority (P1: 4 hours). Every step names its file and page.
 
-(The picture at the top of this page.)
+![A draft work order: priority with its reasons, respond-by time, steps with file and page, a Helped / Did not work button under each step](docs/img/ui-work-order.png)
 
 **A new order** is not saved until someone asks for it.
 

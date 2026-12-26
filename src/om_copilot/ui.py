@@ -82,7 +82,7 @@ def label(i: dict) -> str:
 
 def show_order(wo: WorkOrder) -> None:
     st.subheader(f"{wo.asset_id}: fault {wo.fault_code}" + (f" {wo.fault_name}" if wo.fault_name else ""))
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2, c3, c4 = st.columns([2, 4, 2, 3])
     c1.metric("Priority", wo.priority)
     c2.metric("Respond by", datetime.fromisoformat(wo.respond_by).strftime("%d %b, %H:%M") if wo.respond_by else "-",
               help=when(wo.respond_by))
@@ -101,7 +101,7 @@ def show_order(wo: WorkOrder) -> None:
             pages = f"pp.{item.source.page}-{item.source.page_end}" if item.source.page_end else f"p.{item.source.page}"
             st.markdown(f"{item.n}. {item.text}  \n`{item.source.file}, {pages}`")
             if title == "Steps":
-                a, b, _ = st.columns([1, 1, 6])
+                a, b, _ = st.columns([2, 2, 7])
                 for col, verdict, text in ((a, "helped", "Helped"), (b, "failed", "Did not work")):
                     if col.button(text, key=f"{wo.id}-{item.n}-{verdict}"):
                         fb.record(wo, item.n, verdict, path=feedback_file())
